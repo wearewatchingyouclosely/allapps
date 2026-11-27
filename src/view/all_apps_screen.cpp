@@ -191,18 +191,9 @@ void AllAppsScreen::move(int delta) {
 }
 
 void AllAppsScreen::show_footer_hint() {
-    // The same four hints for every app; an action that doesn't apply to the selected app is dimmed
-    // (pressing it then says why).
-    const bool any = !apps_.empty();
-    const bool can_run = any && apps_[selected_].runnable();
-    const bool can_switch = any && apps_[selected_].switchable;
-    auto part = [](bool on, const char* key, const char* word) {
-        return std::string(on ? "#31ce31 " : "#4a4a4a ") + key + "# " + (on ? "" : "#4a4a4a ") + word +
-               (on ? "" : "#");
-    };
-    const std::string text = part(can_run, "Enter", "run") + "  " + part(can_switch, "Space", "show/hide") + "  " +
-                             part(any, "F/X", "move") + "  " + part(true, "hold ESC", "quit");
-    lv_label_set_text(footer_, text.c_str());
+    // One fixed hint line for every app. Pressing a key that doesn't apply to the selected app shows why.
+    lv_label_set_text(footer_,
+                      "#31ce31 Enter# run  #31ce31 Space# show/hide  #31ce31 F/X# move  #31ce31 hold ESC# quit");
     lv_obj_set_style_text_color(footer_, lv_color_hex(kTextGrey), 0);
 }
 
