@@ -103,6 +103,30 @@ int main() {
         CHECK(a <= b);
     }
 
+    // Which apps the launcher lets Settings -> Launcher switch (seen on the device: hiding 2048 did nothing).
+    {
+        const auto* g2048 = find(apps, "2048.desktop");
+        CHECK(g2048 && !g2048->switchable && g2048->enabled);       // Store app: always shown
+        const auto* mesh = find(apps, "cardmesh.desktop");
+        CHECK(mesh && !mesh->switchable);
+        const auto* claw = find(apps, "zclaw.desktop");
+        CHECK(claw && claw->switchable);                            // via preinstalled-desktop-apps.tsv
+        CHECK(gps && gps->switchable);                              // managed file + "GPS" label
+        CHECK(music && music->switchable);
+        CHECK(python && python->switchable);                        // built-in
+
+        // A Store app whose key was set to 0 still counts as shown, like the launcher does.
+        const auto tmp = std::filesystem::temp_directory_path() / "allapps_store_test.json";
+        { std::ofstream out(tmp); out << R"({"app_desktop_2048_desktop_cae6a595": 0})"; }
+        CatalogPaths p2 = paths;
+        p2.config_json = tmp;
+        const auto with_key = load_catalog(p2, &warnings);
+        const auto* g = find(with_key, "2048.desktop");
+        CHECK(g && g->enabled);
+        CHECK_EQ(desktop_config_key("2048.desktop"), std::string("app_desktop_2048_desktop_cae6a595"));  // from device
+        std::filesystem::remove(tmp);
+    }
+
     // Missing config: everything counts as shown, with a warning.
     paths.config_json = "/nonexistent/config.json";
     const auto all_on = load_catalog(paths, &warnings);

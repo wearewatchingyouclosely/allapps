@@ -12,7 +12,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <iterator>
 #include <sstream>
+#include <vector>
 
 namespace model {
 namespace {
@@ -33,6 +35,22 @@ constexpr BuiltinApp kBuiltins[] = {
     {"Calculator", "math_100.png", "app_Math"},
     {"Snake", "game_100.png", "app_Game"},
     {"Tank", "tank_100.png", "app_Tank"},
+};
+
+// The launcher's product app labels, in its display order (app_display_order.cpp kBuiltInAppOrder).
+// Indexes 0-2 (settings, store, cli) are protected pages; 3+ are switchable product apps.
+constexpr const char* kBuiltInAppOrder[] = {
+    "settings", "store",   "cli",      "python",        "zclaw",      "ssh",
+    "ippanel",  "files",   "camera",   "rec",           "music",      "piano",
+    "compass",  "irremote", "irchat",  "calculator",    "snake",      "tank",
+    "keyboardguide", "factorytest", "gps", "lora",      "nfc",        "capcc1101subgchat",
+};
+// Release-owned .desktop files the launcher manages (app_display_order.cpp kManagedDesktopFilenames).
+constexpr const char* kManagedDesktopFilenames[] = {
+    "zclaw.desktop",      "files.desktop",          "camera_app.desktop",     "recorder.desktop",
+    "music.desktop",      "piano.desktop",          "compass.desktop",        "ir-remote.desktop",
+    "ir-chat.desktop",    "keyboard-guide.desktop", "factory_test.desktop",   "cap-lora-1262-gps.desktop",
+    "cap-lora-1262.desktop", "cap-cc1101-nfc.desktop", "cap-cc1101-subg-chat.desktop",
 };
 
 std::string trim(const std::string& s) {
@@ -120,14 +138,50 @@ bool parse_desktop_entry(const std::string& text, AppEntry& out) {
         const std::string key = trim(line.substr(0, eq));
         const std::string value = trim(line.substr(eq + 1));
         if (key == "Name") out.name = value;
-        else if (key == "Exec") out.exec = strip_field_codes(value);
-        else if (key == "Icon") out.icon_path = value;  // resolved later
+        else if (key == "Exec") out.exec = strip_field_codes(out.raw_exec = value);
+        else if (key == "Icon") out.icon_path = out.raw_icon = value;  // icon_path resolved later
         else if (key == "Terminal") out.terminal = is_true(value);
+        else if (key == "Sysplause") out.sysplause = is_true(value);
         else if (key == "Type") type = value;
         else if (key == "Hidden" || key == "NoDisplay") out.no_display = out.no_display || is_true(value);
     }
     if (!type.empty() && type != "Application") return false;
     return !out.name.empty() && !out.exec.empty();
+}
+
+bool launcher_can_switch(const AppEntry& app, const fs::path& app_root) {
+    if (app.builtin) return true;
+
+    std::string label;
+    for (const unsigned char c : app.name)
+        if (std::isalnum(c)) label.push_back(static_cast<char>(std::tolower(c)));
+    int order = -1;
+    for (int i = 0; i < static_cast<int>(std::size(kBuiltInAppOrder)); ++i)
+        if (label == kBuiltInAppOrder[i]) order = i;
+    if (label == "subgchat") order = 23;
+    if (order >= 0 && order < 3) return false;  // protected page name: never switchable
+
+    bool managed_file = false;
+    for (const char* f : kManagedDesktopFilenames)
+        if (app.id == f) managed_file = true;
+    if (managed_file && order >= 3) return true;
+
+    // Exact match against the preinstalled manifest: filename, Name, Icon, Exec, Terminal, Sysplause.
+    std::string text;
+    if (!read_file(app_root / "preinstalled-desktop-apps.tsv", text)) return false;
+    std::istringstream in(text);
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        std::vector<std::string> f;
+        std::istringstream fields(line);
+        for (std::string part; std::getline(fields, part, '\t');) f.push_back(part);
+        if (f.size() < 6) continue;
+        if (f[0] == app.id && f[1] == app.name && f[2] == app.raw_icon && f[3] == app.raw_exec &&
+            is_true(f[4]) == app.terminal && is_true(f[5]) == app.sysplause)
+            return true;
+    }
+    return false;
 }
 
 std::map<std::string, int> read_launcher_flags(const fs::path& config_json, std::string* error) {
@@ -185,7 +239,8 @@ std::vector<AppEntry> load_catalog(const CatalogPaths& paths, std::string* warni
         app.id = file;
         app.icon_path = resolve_icon(paths.app_root, app.icon_path);
         app.config_key = desktop_config_key(file);
-        app.enabled = enabled(app.config_key);
+        app.switchable = launcher_can_switch(app, paths.app_root);
+        app.enabled = !app.switchable || enabled(app.config_key);  // the launcher ignores the key otherwise
         apps.push_back(std::move(app));
     }
     if (ec && warn.empty()) warn = "can't read " + apps_dir.string();

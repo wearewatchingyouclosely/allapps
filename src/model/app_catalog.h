@@ -23,10 +23,19 @@ struct AppEntry {
     bool builtin = false;    // a page compiled into the launcher; can't be started from outside
     bool terminal = false;   // Terminal=true: the launcher runs it in its own terminal page
     bool no_display = false; // Hidden/NoDisplay=true in the .desktop file itself
-    bool enabled = true;     // the launcher's Settings -> Launcher switch
+    bool switchable = true;  // the launcher honours its switch (false = a Store app, always shown)
+    bool enabled = true;     // the launcher's Settings -> Launcher switch (always true if not switchable)
+    // Raw .desktop values, used to match the launcher's preinstalled manifest exactly.
+    std::string raw_icon, raw_exec;
+    bool sysplause = true;
 
     bool runnable() const { return !builtin && !terminal && !exec.empty(); }
 };
+
+// The launcher's rule for which .desktop apps Settings -> Launcher can switch (desktop_app_loader.cpp):
+// file name on its managed list *and* a known product label, or an exact line in
+// <app_root>/preinstalled-desktop-apps.tsv. Everything else counts as Store-installed and is always shown.
+bool launcher_can_switch(const AppEntry& app, const std::filesystem::path& app_root);
 
 struct CatalogPaths {
     std::filesystem::path app_root;      // /usr/share/APPLaunch

@@ -18,6 +18,10 @@ LVGL 9.5, C++17, CMake. The template's demo pages were replaced by one list scre
 - **hidden** (orange) = switched off in Settings → Launcher. **built-in** apps (Python, SSH, IP Panel, Calculator,
   Snake, Tank) are pages inside the launcher: they can be shown/hidden here but only started from home.
   **terminal** apps only run from home (the launcher gives them a terminal page).
+- **store app** (grey) = installed from the Store. The launcher always shows these and ignores their switch, so
+  Space only explains that. Switchable are the built-ins, M5Stack's own apps (Music, Files, GPS, LoRa, …) and
+  anything in `/usr/share/APPLaunch/preinstalled-desktop-apps.tsv` (ZClaw): the launcher's exact rule is copied in
+  `launcher_can_switch()`.
 - **Show/hide applies when you quit.** All Apps writes the change at once, and on quit it restarts the launcher so
   it reloads the file. You land on the home screen.
 
@@ -59,6 +63,10 @@ The icon is drawn by `tools/make_icon.py`.
 - Long footer hints wrap and cover the list: the footer is fixed at one line of Montserrat 10.
 - The device LVGL config had no image cache, so icons were re-decoded on every redraw: added a 2 MB cache in
   `lv_conf_cm0.h`.
+- 0.3.0 offered to hide Store apps (2048): the key was written, the launcher ignored it. Store-installed
+  `.desktop` apps are always-on in `desktop_app_loader.cpp`; 0.3.1 copies that rule.
+- `systemctl --user restart` run from inside the APPLaunch unit exits 143: systemd stops it along with the unit.
+  That's the restart working, not failing.
 - Fonts are LVGL's built-in Montserrat, so app names in CJK characters would show as boxes.
 
 ## Licence

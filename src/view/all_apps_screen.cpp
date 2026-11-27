@@ -50,6 +50,7 @@ lv_obj_t* label(lv_obj_t* parent, const char* text, const lv_font_t* font, uint3
 const char* badge_text(const model::AppEntry& app) {
     if (app.builtin) return app.enabled ? "built-in" : "hidden, built-in";
     if (!app.enabled) return "hidden";
+    if (!app.switchable) return "store app";
     if (app.no_display) return "no-display";
     if (app.terminal) return "terminal";
     return "";
@@ -246,6 +247,12 @@ void AllAppsScreen::toggle_selected() {
     if (apps_.empty()) return;
     auto& app = apps_[selected_];
     if (app.config_key.empty()) return;
+    if (!app.switchable) {
+        // The launcher treats Store-installed apps as always-on and ignores their switch.
+        show_message("Store apps always show on home: the launcher can't hide them",
+                     lv_color_hex(kHiddenOrange));
+        return;
+    }
     const bool show = !app.enabled;
     std::string error;
     if (!model::set_app_enabled(model::default_paths().config_json, app.config_key, show, &error)) {
