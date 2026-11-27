@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=LoRa
+Exec=/usr/share/Cap-LoRa-1262/bin/Cap-LoRa-1262
+Terminal=false
+Icon=cap-lora-1262.png
+Type=Application

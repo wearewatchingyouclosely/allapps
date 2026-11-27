@@ -1,0 +1,73 @@
+{
+  "app_Game": 0,
+  "app_Math": 0,
+  "app_Python": 0,
+  "app_SSH": 0,
+  "app_Tank": 0,
+  "app_desktop_camera_app_desktop_4267f920": 0,
+  "app_desktop_cap_cc1101_nfc_desktop_dd780963": 0,
+  "app_desktop_cap_cc1101_subg_chat_desktop_b5d9e85e": 0,
+  "app_desktop_cap_lora_1262_desktop_6510a80c": 0,
+  "app_desktop_cap_lora_1262_gps_desktop_263ad9dd": 0,
+  "app_desktop_factory_test_desktop_dd3f6a98": 0,
+  "app_desktop_ir_chat_desktop_e033234d": 0,
+  "app_desktop_ir_remote_desktop_d8a1ce35": 0,
+  "app_desktop_keyboard_guide_desktop_55da74fb": 0,
+  "app_desktop_music_desktop_09c3e446": 0,
+  "appstore": {
+    "registry": {
+      "0": {
+        "entry": "CardputerZero Hub\thttps://cardputerzero.github.io/generated/registry.json\t1\t1\tdefault"
+      },
+      "1": {
+        "entry": ""
+      },
+      "10": {
+        "entry": ""
+      },
+      "11": {
+        "entry": ""
+      },
+      "12": {
+        "entry": ""
+      },
+      "13": {
+        "entry": ""
+      },
+      "14": {
+        "entry": ""
+      },
+      "15": {
+        "entry": ""
+      },
+      "2": {
+        "entry": ""
+      },
+      "3": {
+        "entry": ""
+      },
+      "4": {
+        "entry": ""
+      },
+      "5": {
+        "entry": ""
+      },
+      "6": {
+        "entry": ""
+      },
+      "7": {
+        "entry": ""
+      },
+      "8": {
+        "entry": ""
+      },
+      "9": {
+        "entry": ""
+      },
+      "active_region": "default",
+      "count": 1,
+      "region": "auto"
+    }
+  },
+  "volume": 70
+}

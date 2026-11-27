@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Camera
+Comment=Camera application for M5CardputerZero APPLaunch
+Exec=/usr/bin/camera_app
+Icon=share/images/camera1.png
+Terminal=false
+Categories=Utility;
+StartupNotify=false

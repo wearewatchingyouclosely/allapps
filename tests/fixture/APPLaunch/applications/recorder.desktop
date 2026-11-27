@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Rec
+Exec=/usr/share/APPLaunch/bin/M5CardputerZero-Recorder
+Terminal=false
+Icon=share/images/m5cardputerzero-recorder.png
+Type=Application

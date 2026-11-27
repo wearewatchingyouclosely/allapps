@@ -1,0 +1,57 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * App catalog: every app the CardputerZero launcher (APPLaunch) knows about, including the ones
+ * switched off in Settings -> Launcher. Pure logic, no LVGL, so it can be unit-tested on the PC.
+ */
+
+#pragma once
+
+#include <filesystem>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace model {
+
+struct AppEntry {
+    std::string id;          // .desktop file name, or the launcher's built-in config key
+    std::string name;        // display name
+    std::string exec;        // command line for /bin/sh -c (empty for built-ins)
+    std::string icon_path;   // absolute path to a PNG, empty if none was found
+    std::string config_key;  // key in ~/.config/cardputerzero/config.json (1 = shown, 0 = hidden)
+    bool builtin = false;    // a page compiled into the launcher; can't be started from outside
+    bool terminal = false;   // Terminal=true: the launcher runs it in its own terminal page
+    bool no_display = false; // Hidden/NoDisplay=true in the .desktop file itself
+    bool enabled = true;     // the launcher's Settings -> Launcher switch
+
+    bool runnable() const { return !builtin && !terminal && !exec.empty(); }
+};
+
+struct CatalogPaths {
+    std::filesystem::path app_root;      // /usr/share/APPLaunch
+    std::filesystem::path config_json;   // ~/.config/cardputerzero/config.json
+    std::string self_desktop_file;       // our own entry, left out of the list
+};
+
+// Device defaults. ALLAPPS_APPLAUNCH_ROOT and ALLAPPS_CONFIG_JSON override them (used by the PC simulator).
+CatalogPaths default_paths();
+
+// Same key the launcher derives for a .desktop file (desktop_app_loader.cpp): "app_desktop_" + the file name
+// with non-alphanumerics replaced by '_' + "_" + 8-hex-digit FNV-1a hash of the file name.
+std::string desktop_config_key(const std::string& filename);
+
+// Parses the [Desktop Entry] group the way the launcher does: Name and Exec required, Type must be
+// Application (or absent). Field codes like %f/%U are removed from Exec. Returns false if unusable.
+bool parse_desktop_entry(const std::string& text, AppEntry& out);
+
+// Top-level integer values from the launcher's config.json (only those are app switches).
+std::map<std::string, int> read_launcher_flags(const std::filesystem::path& config_json, std::string* error);
+
+// Resolves a .desktop Icon= value the way the launcher's files use it.
+std::string resolve_icon(const std::filesystem::path& app_root, const std::string& icon);
+
+// All .desktop apps plus the launcher's switchable built-ins, sorted by name.
+std::vector<AppEntry> load_catalog(const CatalogPaths& paths, std::string* warnings);
+
+} // namespace model

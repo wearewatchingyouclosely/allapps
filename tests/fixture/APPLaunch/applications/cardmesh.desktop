@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=CardMesh
+Comment=Your pocket console for the mesh.
+Exec=/usr/bin/cardmesh
+Icon=cardmesh.png
+Terminal=false
+Categories=Utility;Network;
