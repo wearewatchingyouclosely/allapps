@@ -48,6 +48,7 @@ lv_obj_t* label(lv_obj_t* parent, const char* text, const lv_font_t* font, uint3
 }
 
 const char* badge_text(const model::AppEntry& app) {
+    if (app.builtin && !app.switchable) return "always on";
     if (app.builtin) return app.enabled ? "built-in" : "hidden, built-in";
     if (!app.enabled) return "hidden";
     if (!app.switchable) return "store app";
@@ -194,7 +195,11 @@ void AllAppsScreen::show_footer_hint() {
         return;
     }
     const auto& app = apps_[selected_];
-    if (app.builtin) {
+    if (app.builtin && !app.switchable && !app.runnable()) {
+        lv_label_set_text(footer_, "Part of the launcher: open it from home");
+    } else if (app.builtin && !app.switchable) {
+        lv_label_set_text(footer_, "#31ce31 Enter# run   always on home   #31ce31 hold ESC# quit");
+    } else if (app.builtin) {
         lv_label_set_text(footer_, "Built into the launcher   #31ce31 Space# show/hide on home");
     } else if (app.terminal) {
         lv_label_set_text(footer_, "Terminal app: run it from home   #31ce31 Space# show/hide");
@@ -247,6 +252,10 @@ void AllAppsScreen::toggle_selected() {
     if (apps_.empty()) return;
     auto& app = apps_[selected_];
     if (app.config_key.empty()) return;
+    if (app.builtin && !app.switchable) {
+        show_message(app.name + " is always on home", lv_color_hex(kHiddenOrange));
+        return;
+    }
     if (!app.switchable) {
         // The launcher treats Store-installed apps as always-on and ignores their switch.
         show_message("The stock launcher always shows Store apps",

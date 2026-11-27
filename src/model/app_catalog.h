@@ -20,7 +20,7 @@ struct AppEntry {
     std::string exec;        // command line for /bin/sh -c (empty for built-ins)
     std::string icon_path;   // absolute path to a PNG, empty if none was found
     std::string config_key;  // key in ~/.config/cardputerzero/config.json (1 = shown, 0 = hidden)
-    bool builtin = false;    // a page compiled into the launcher; can't be started from outside
+    bool builtin = false;    // part of the launcher; only the Store can be started from outside
     bool terminal = false;   // Terminal=true: the launcher runs it in its own terminal page
     bool no_display = false; // Hidden/NoDisplay=true in the .desktop file itself
     bool switchable = true;  // the launcher honours its switch (false = a Store app, always shown)
@@ -29,7 +29,7 @@ struct AppEntry {
     std::string raw_icon, raw_exec;
     bool sysplause = true;
 
-    bool runnable() const { return !builtin && !terminal && !exec.empty(); }
+    bool runnable() const { return !terminal && !exec.empty(); }
 };
 
 // The launcher's rule for which .desktop apps Settings -> Launcher can switch (desktop_app_loader.cpp):

@@ -22,13 +22,18 @@ namespace {
 namespace fs = std::filesystem;
 
 // The launcher's switchable built-in pages (projects/APPLaunch/main/ui/builtin_app_registry.cpp).
-// Settings, Store and CLI are always on, so they're not listed.
+// Settings, Store and CLI are always on (listed, never switchable); the Store is a separate program.
 struct BuiltinApp {
     const char* name;
     const char* icon;
     const char* config_key;
+    bool always_on = false;      // Settings, Store, CLI: the launcher never hides these
+    const char* exec = nullptr;  // relative to app_root; only the Store is a separate program
 };
 constexpr BuiltinApp kBuiltins[] = {
+    {"Settings", "setting_100.png", "app_Setting", true},
+    {"Store", "store_100.png", "app_Store", true, "bin/M5CardputerZero-AppStore"},
+    {"CLI", "cli_100.png", "app_CLI", true},
     {"Python", "python_100.png", "app_Python"},
     {"SSH", "ssh_100.png", "app_SSH"},
     {"IP Panel", "ip_panel_100.png", "app_IP_Panel"},
@@ -266,7 +271,13 @@ std::vector<AppEntry> load_catalog(const CatalogPaths& paths, std::string* warni
         app.config_key = b.config_key;
         app.builtin = true;
         app.icon_path = resolve_icon(paths.app_root, b.icon);
-        app.enabled = enabled(b.config_key);
+        app.switchable = !b.always_on;
+        app.enabled = b.always_on || enabled(b.config_key);
+        if (b.exec) {
+            const fs::path exe = paths.app_root / b.exec;
+            std::error_code exists_ec;
+            if (fs::is_regular_file(exe, exists_ec)) app.exec = exe.string();
+        }
         apps.push_back(std::move(app));
     }
 

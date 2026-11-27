@@ -93,6 +93,11 @@ int main() {
     CHECK(find(apps, "vim.desktop.temple") == nullptr);   // not a .desktop file
     const auto* python = find(apps, "app_Python");
     CHECK(python && python->builtin && !python->enabled && !python->runnable());
+    const auto* settings = find(apps, "app_Setting");
+    CHECK(settings && settings->builtin && !settings->switchable && settings->enabled && !settings->runnable());
+    const auto* store = find(apps, "app_Store");
+    CHECK(store && !store->switchable && store->enabled && !store->runnable());   // fixture has no bin/
+    CHECK(find(apps, "app_CLI") != nullptr);
     const auto* ip = find(apps, "app_IP_Panel");
     CHECK(ip && ip->builtin && ip->enabled);              // no key in config = shown
 
@@ -136,6 +141,7 @@ int main() {
         fs::create_directory_symlink(fs::path(TEST_FIXTURE_DIR) / "APPLaunch/applications", root / "applications");
         fs::create_directory_symlink(fs::path(TEST_FIXTURE_DIR) / "APPLaunch/share", root / "share");
         { std::ofstream bin(root / "bin/M5CardputerZero-APPLaunch"); bin << std::string(1234, 'x'); }
+        { std::ofstream st(root / "bin/M5CardputerZero-AppStore"); st << "x"; }
         CatalogPaths pp = paths;
         pp.app_root = root;
         pp.config_json = std::string(TEST_FIXTURE_DIR) + "/config.json";
@@ -147,6 +153,8 @@ int main() {
         auto patched_apps = load_catalog(pp, &warnings);
         const auto* g = find(patched_apps, "2048.desktop");
         CHECK(g && g->switchable);
+        const auto* st = find(patched_apps, "app_Store");
+        CHECK(st && st->runnable() && !st->switchable);                     // Store program found
         { std::ofstream m(pp.launcher_patch_marker); m << "size=999\n"; }   // binary replaced by an update
         CHECK(!launcher_patch_active(pp));
         patched_apps = load_catalog(pp, &warnings);
