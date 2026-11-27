@@ -15,13 +15,15 @@ LVGL 9.5, C++17, CMake. The template's demo pages were replaced by one list scre
 | Space | show/hide the selected app on the home carousel |
 | hold ESC | quit (in a launched app: closes it *and* All Apps, back to home) |
 
-- **hidden** (orange) = switched off in Settings → Launcher. **built-in** apps (Python, SSH, IP Panel, Calculator,
-  Snake, Tank) are pages inside the launcher: they can be shown/hidden here but only started from home.
-  **terminal** apps only run from home (the launcher gives them a terminal page).
-- **store app** (grey) = installed from the Store. The launcher always shows these and ignores their switch, so
-  Space only explains that. Switchable are the built-ins, M5Stack's own apps (Music, Files, GPS, LoRa, …) and
-  anything in `/usr/share/APPLaunch/preinstalled-desktop-apps.tsv` (ZClaw): the launcher's exact rule is copied in
-  `launcher_can_switch()`.
+- Labels say where an app comes from: **built-in** (ships with the device: M5Stack's apps like Camera or Music,
+  and the launcher's own pages like Calculator or Snake), **store app** (you installed it), **always on**
+  (Settings, Store, CLI). **hidden** (orange) = switched off in Settings → Launcher.
+- The launcher's own pages (Calculator, Snake, Python, …) can be shown/hidden here but only opened from home;
+  **terminal** apps also only run from home (the launcher gives them a terminal page).
+- **Store apps can be run but not hidden**: the stock launcher always shows apps installed from the Store and
+  ignores their switch. A change to let them be hidden has been proposed to
+  [CardputerZero/launcher](https://github.com/CardputerZero/launcher); once a launcher release includes it, an All Apps
+  update will let you hide them too. The launcher's exact rule is mirrored in `launcher_can_switch()`.
 - **Show/hide applies when you quit.** All Apps writes the change at once, and on quit it restarts the launcher so
   it reloads the file. You land on the home screen.
 
@@ -45,8 +47,9 @@ LVGL 9.5, C++17, CMake. The template's demo pages were replaced by one list scre
   placeholder (one Store app ships a 1254×1254 icon, about 6 MB decoded).
 
 ## Build
-Needs CMake ≥ 3.31, Ninja, the template's apt packages and `crossbuild-essential-arm64`
-(see `../hello_cz/LOCAL_NOTES.md`).
+Needs CMake ≥ 3.31, Ninja, the template's apt packages (`build-essential libpng-dev libjpeg-dev libfmt-dev
+libsdl2-dev libfreetype-dev zlib1g-dev`) and `crossbuild-essential-arm64`. On Ubuntu 24.04 `pipx install cmake ninja`
+gives a new enough CMake.
 ```bash
 cmake --preset linux-x86-64 && cmake --build --preset linux-x86-64-rel
 ./build/linux-x86-64/Release/allapps_tests                     # unit tests (fixture = a real device's files)
