@@ -1,7 +1,7 @@
 {
   "app_name": "All Apps",
   "package_name": "allapps",
-  "version": "0.4.4",
+  "version": "1.0.0",
   "description": "Every launcher app in one list, including the ones hidden in Settings",
   "store": {
     "summary": "Every app in one list: run hidden apps, show or hide them on home",
@@ -10,14 +10,16 @@
       "System Tools"
     ],
     "screenshots": [
-      "screenshots/listing-1.png"
+      "screenshots/listing-1.png",
+      "screenshots/listing-2.png",
+      "screenshots/listing-3.png"
     ],
     "icon": "assets/store/icon.png",
     "license": "MIT",
-    "source_repo": "TODO: https://github.com/<your-login>/allapps",
+    "source_repo": "https://github.com/wearewatchingyouclosely/allapps",
     "author": {
-      "github": "TODO-your-github-login",
-      "display_name": "TODO: your name"
+      "github": "wearewatchingyouclosely",
+      "display_name": "WAWYC"
     },
     "share_code": "APPS",
     "permissions": {
