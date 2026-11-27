@@ -258,7 +258,8 @@ std::vector<AppEntry> load_catalog(const CatalogPaths& paths, std::string* warni
         app.id = file;
         app.icon_path = resolve_icon(paths.app_root, app.icon_path);
         app.config_key = desktop_config_key(file);
-        app.switchable = patched || launcher_can_switch(app, paths.app_root);
+        app.preinstalled = launcher_can_switch(app, paths.app_root);  // the stock rule = M5's own apps
+        app.switchable = patched || app.preinstalled;
         app.enabled = !app.switchable || enabled(app.config_key);  // the launcher ignores the key otherwise
         apps.push_back(std::move(app));
     }
@@ -270,6 +271,7 @@ std::vector<AppEntry> load_catalog(const CatalogPaths& paths, std::string* warni
         app.name = b.name;
         app.config_key = b.config_key;
         app.builtin = true;
+        app.preinstalled = true;
         app.icon_path = resolve_icon(paths.app_root, b.icon);
         app.switchable = !b.always_on;
         app.enabled = b.always_on || enabled(b.config_key);

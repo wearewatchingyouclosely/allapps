@@ -23,6 +23,7 @@ struct AppEntry {
     bool builtin = false;    // part of the launcher; only the Store can be started from outside
     bool terminal = false;   // Terminal=true: the launcher runs it in its own terminal page
     bool no_display = false; // Hidden/NoDisplay=true in the .desktop file itself
+    bool preinstalled = false; // ships with the device: a launcher page or one of M5Stack's own apps
     bool switchable = true;  // the launcher honours its switch (false = a Store app, always shown)
     bool enabled = true;     // the launcher's Settings -> Launcher switch (always true if not switchable)
     // Raw .desktop values, used to match the launcher's preinstalled manifest exactly.

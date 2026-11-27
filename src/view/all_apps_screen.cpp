@@ -48,11 +48,12 @@ lv_obj_t* label(lv_obj_t* parent, const char* text, const lv_font_t* font, uint3
 }
 
 const char* badge_text(const model::AppEntry& app) {
+    // Origin first (ships with the device vs installed from the Store), then whether it's hidden on home.
     if (app.builtin && !app.switchable) return "always on";
-    if (app.builtin) return app.enabled ? "built-in" : "hidden, built-in";
-    if (!app.enabled) return "hidden";
-    if (!app.switchable) return "store app";
+    if (app.preinstalled) return app.enabled ? "built-in" : "hidden, built-in";
+    if (!app.enabled) return "hidden, store app";
     if (app.no_display) return "no-display";
+    if (!app.terminal) return "store app";
     if (app.terminal) return "terminal";
     return "";
 }

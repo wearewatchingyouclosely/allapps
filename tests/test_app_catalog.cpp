@@ -83,6 +83,8 @@ int main() {
 
     const auto* music = find(apps, "music.desktop");
     CHECK(music && !music->enabled && music->runnable());
+    const auto* camera = find(apps, "camera_app.desktop");
+    CHECK(camera && camera->preinstalled && !camera->builtin);      // M5's own app: "built-in" label
     const auto* files = find(apps, "files.desktop");
     CHECK(files && files->enabled);
     const auto* gps = find(apps, "cap-lora-1262-gps.desktop");
@@ -112,6 +114,7 @@ int main() {
     {
         const auto* g2048 = find(apps, "2048.desktop");
         CHECK(g2048 && !g2048->switchable && g2048->enabled);       // Store app: always shown
+        CHECK(g2048 && !g2048->preinstalled);
         const auto* mesh = find(apps, "cardmesh.desktop");
         CHECK(mesh && !mesh->switchable);
         const auto* claw = find(apps, "zclaw.desktop");
