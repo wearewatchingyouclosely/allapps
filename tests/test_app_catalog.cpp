@@ -127,6 +127,34 @@ int main() {
         std::filesystem::remove(tmp);
     }
 
+    // Patched launcher: Store apps become switchable only while the marker matches the real binary.
+    {
+        namespace fs = std::filesystem;
+        const fs::path root = fs::temp_directory_path() / "allapps_patch_test";
+        fs::remove_all(root);
+        fs::create_directories(root / "bin");
+        fs::create_directory_symlink(fs::path(TEST_FIXTURE_DIR) / "APPLaunch/applications", root / "applications");
+        fs::create_directory_symlink(fs::path(TEST_FIXTURE_DIR) / "APPLaunch/share", root / "share");
+        { std::ofstream bin(root / "bin/M5CardputerZero-APPLaunch"); bin << std::string(1234, 'x'); }
+        CatalogPaths pp = paths;
+        pp.app_root = root;
+        pp.config_json = std::string(TEST_FIXTURE_DIR) + "/config.json";
+        pp.launcher_patch_marker = root / "launcher-patch";
+
+        CHECK(!launcher_patch_active(pp));                                   // no marker
+        { std::ofstream m(pp.launcher_patch_marker); m << "size=1234\nsha256=abc\n"; }
+        CHECK(launcher_patch_active(pp));
+        auto patched_apps = load_catalog(pp, &warnings);
+        const auto* g = find(patched_apps, "2048.desktop");
+        CHECK(g && g->switchable);
+        { std::ofstream m(pp.launcher_patch_marker); m << "size=999\n"; }   // binary replaced by an update
+        CHECK(!launcher_patch_active(pp));
+        patched_apps = load_catalog(pp, &warnings);
+        g = find(patched_apps, "2048.desktop");
+        CHECK(g && !g->switchable);
+        fs::remove_all(root);
+    }
+
     // Missing config: everything counts as shown, with a warning.
     paths.config_json = "/nonexistent/config.json";
     const auto all_on = load_catalog(paths, &warnings);

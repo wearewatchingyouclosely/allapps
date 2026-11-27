@@ -104,7 +104,20 @@ CatalogPaths default_paths() {
         p.config_json = fs::path(home && *home ? home : "/root") / ".config/cardputerzero/config.json";
     }
     p.self_desktop_file = "allapps.desktop";
+    const char* marker = std::getenv("ALLAPPS_LAUNCHER_PATCH_MARKER");
+    p.launcher_patch_marker = marker && *marker ? marker : "/var/lib/allapps/launcher-patch";
     return p;
+}
+
+bool launcher_patch_active(const CatalogPaths& paths) {
+    std::string text;
+    if (paths.launcher_patch_marker.empty() || !read_file(paths.launcher_patch_marker, text)) return false;
+    const auto pos = text.find("size=");
+    if (pos == std::string::npos) return false;
+    const unsigned long long recorded = std::strtoull(text.c_str() + pos + 5, nullptr, 10);
+    std::error_code ec;
+    const auto actual = fs::file_size(paths.app_root / "bin/M5CardputerZero-APPLaunch", ec);
+    return !ec && recorded != 0 && actual == recorded;
 }
 
 std::string desktop_config_key(const std::string& filename) {
@@ -227,6 +240,7 @@ std::vector<AppEntry> load_catalog(const CatalogPaths& paths, std::string* warni
         return it == flags.end() || it->second != 0;
     };
 
+    const bool patched = launcher_patch_active(paths);
     std::error_code ec;
     const fs::path apps_dir = paths.app_root / "applications";
     for (const auto& item : fs::directory_iterator(apps_dir, ec)) {
@@ -239,7 +253,7 @@ std::vector<AppEntry> load_catalog(const CatalogPaths& paths, std::string* warni
         app.id = file;
         app.icon_path = resolve_icon(paths.app_root, app.icon_path);
         app.config_key = desktop_config_key(file);
-        app.switchable = launcher_can_switch(app, paths.app_root);
+        app.switchable = patched || launcher_can_switch(app, paths.app_root);
         app.enabled = !app.switchable || enabled(app.config_key);  // the launcher ignores the key otherwise
         apps.push_back(std::move(app));
     }

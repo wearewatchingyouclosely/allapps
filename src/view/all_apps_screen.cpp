@@ -249,7 +249,7 @@ void AllAppsScreen::toggle_selected() {
     if (app.config_key.empty()) return;
     if (!app.switchable) {
         // The launcher treats Store-installed apps as always-on and ignores their switch.
-        show_message("Store apps always show on home: the launcher can't hide them",
+        show_message("The stock launcher always shows Store apps",
                      lv_color_hex(kHiddenOrange));
         return;
     }

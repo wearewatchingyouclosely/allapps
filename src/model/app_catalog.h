@@ -41,7 +41,13 @@ struct CatalogPaths {
     std::filesystem::path app_root;      // /usr/share/APPLaunch
     std::filesystem::path config_json;   // ~/.config/cardputerzero/config.json
     std::string self_desktop_file;       // our own entry, left out of the list
+    std::filesystem::path launcher_patch_marker;  // written by the allapps-store-switch launcher patch
 };
+
+// True if the locally patched launcher (Store apps honour their switch) is the one installed: the marker
+// exists and its recorded size matches <app_root>/bin/M5CardputerZero-APPLaunch. An M5 update replaces
+// the binary, the size stops matching, and we fall back to the stock rule.
+bool launcher_patch_active(const CatalogPaths& paths);
 
 // Device defaults. ALLAPPS_APPLAUNCH_ROOT and ALLAPPS_CONFIG_JSON override them (used by the PC simulator).
 CatalogPaths default_paths();
