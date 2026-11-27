@@ -208,4 +208,47 @@ std::vector<AppEntry> load_catalog(const CatalogPaths& paths, std::string* warni
     return apps;
 }
 
+bool set_app_enabled(const fs::path& config_json, const std::string& key, bool enabled, std::string* error) {
+    auto fail = [&](const std::string& message) {
+        if (error) *error = message;
+        return false;
+    };
+    if (key.rfind("app_", 0) != 0) return fail("not an app switch: " + key);
+
+    std::error_code ec;
+    nlohmann::ordered_json doc = nlohmann::ordered_json::object();
+    std::string text;
+    if (read_file(config_json, text)) {
+        doc = nlohmann::ordered_json::parse(text, nullptr, false);
+        if (doc.is_discarded() || !doc.is_object()) {
+            return fail("launcher config isn't valid JSON; left it alone");
+        }
+        const fs::path backup = config_json.string() + ".allapps-backup";
+        if (!fs::exists(backup, ec)) {
+            fs::copy_file(config_json, backup, ec);
+            if (ec) return fail("can't make a backup: " + ec.message());
+        }
+    } else {
+        fs::create_directories(config_json.parent_path(), ec);
+    }
+
+    if (enabled) doc.erase(key);
+    else doc[key] = 0;
+
+    const fs::path tmp = config_json.string() + ".allapps-tmp";
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        if (!out) return fail("can't write " + tmp.string());
+        out << doc.dump(2) << '\n';
+        out.flush();
+        if (!out) return fail("write failed: " + tmp.string());
+    }
+    fs::rename(tmp, config_json, ec);
+    if (ec) {
+        fs::remove(tmp, ec);
+        return fail("can't replace " + config_json.string());
+    }
+    return true;
+}
+
 }  // namespace model

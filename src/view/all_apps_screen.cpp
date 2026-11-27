@@ -86,9 +86,9 @@ void AllAppsScreen::build() {
     lv_obj_set_style_width(list_, 2, LV_PART_SCROLLBAR);
 
     // Footer: key hints or status messages.
-    footer_ = label(screen_, "", &lv_font_montserrat_12, kTextGrey);
+    footer_ = label(screen_, "", &lv_font_montserrat_10, kTextGrey);
     lv_label_set_recolor(footer_, true);
-    lv_obj_set_width(footer_, kWidth - 12);
+    lv_obj_set_size(footer_, kWidth - 12, 13);  // one line; longer text is cut with "..."
     lv_label_set_long_mode(footer_, LV_LABEL_LONG_DOT);
     lv_obj_align(footer_, LV_ALIGN_BOTTOM_LEFT, 6, -2);
 
@@ -194,11 +194,11 @@ void AllAppsScreen::show_footer_hint() {
     }
     const auto& app = apps_[selected_];
     if (app.builtin) {
-        lv_label_set_text(footer_, "Built into the launcher: switch it on in Settings > Launcher");
+        lv_label_set_text(footer_, "Built into the launcher   #31ce31 Space# show/hide on home");
     } else if (app.terminal) {
-        lv_label_set_text(footer_, "Terminal app: open it from the launcher");
+        lv_label_set_text(footer_, "Terminal app: run it from home   #31ce31 Space# show/hide");
     } else {
-        lv_label_set_text(footer_, "#31ce31 Enter# run   #31ce31 F/X# move   #31ce31 Z/C# page   #31ce31 hold ESC# quit");
+        lv_label_set_text(footer_, "#31ce31 Enter# run  #31ce31 Space# show/hide  #31ce31 F/X# move  #31ce31 hold ESC# quit");
     }
     lv_obj_set_style_text_color(footer_, lv_color_hex(kTextGrey), 0);
 }
@@ -242,6 +242,27 @@ void AllAppsScreen::run_selected() {
     LOG_INFO("{} returned: started={} code={}", app.name, result.started, result.exit_code);
 }
 
+void AllAppsScreen::toggle_selected() {
+    if (apps_.empty()) return;
+    auto& app = apps_[selected_];
+    if (app.config_key.empty()) return;
+    const bool show = !app.enabled;
+    std::string error;
+    if (!model::set_app_enabled(model::default_paths().config_json, app.config_key, show, &error)) {
+        LOG_WARN("toggle {} failed: {}", app.name, error);
+        show_message(error, lv_color_hex(kErrorRed));
+        return;
+    }
+    LOG_INFO("{} -> {} ({})", app.name, show ? "shown" : "hidden", app.config_key);
+    launcher_restart_needed_ = true;
+    const std::string name = app.name;
+    const int keep = selected_;
+    reload();  // re-reads the config we just wrote, so the row shows what's really on disk
+    select(keep);
+    show_message(name + (show ? " shown" : " hidden") + " on home: applies when you quit",
+                 lv_color_hex(kTitleYellow));
+}
+
 bool AllAppsScreen::key_listener(uint32_t key, const char*, bool long_pressed, void* user_data) {
     auto* self = static_cast<AllAppsScreen*>(user_data);
     return self && self->handle_key(key, long_pressed);
@@ -274,6 +295,9 @@ bool AllAppsScreen::handle_key(uint32_t key, bool long_pressed) {
             return true;
         case LV_KEY_ENTER:
             run_selected();
+            return true;
+        case ' ':
+            toggle_selected();
             return true;
         default:
             return false;

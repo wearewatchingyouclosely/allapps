@@ -10,6 +10,9 @@
 
 #include <cctype>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 
 static int failures = 0;
@@ -105,6 +108,47 @@ int main() {
     const auto all_on = load_catalog(paths, &warnings);
     CHECK(!warnings.empty());
     for (const auto& a : all_on) CHECK(a.enabled);
+
+    // Show/hide writes, on a temp copy of the device config.
+    {
+        namespace fs = std::filesystem;
+        const fs::path dir = fs::temp_directory_path() / "allapps_test";
+        fs::remove_all(dir);
+        fs::create_directories(dir);
+        const fs::path cfg = dir / "config.json";
+        fs::copy_file(std::string(TEST_FIXTURE_DIR) + "/config.json", cfg);
+        std::string err;
+
+        CHECK(set_app_enabled(cfg, "app_desktop_music_desktop_09c3e446", true, &err));   // show (key removed)
+        CHECK(set_app_enabled(cfg, desktop_config_key("files.desktop"), false, &err));   // hide (key = 0)
+        CHECK(fs::exists(dir / "config.json.allapps-backup"));
+        CHECK(!fs::exists(dir / "config.json.allapps-tmp"));
+
+        const auto flags = read_launcher_flags(cfg, &err);
+        CHECK(flags.count("app_desktop_music_desktop_09c3e446") == 0);
+        CHECK(flags.count(desktop_config_key("files.desktop")) == 1 &&
+              flags.at(desktop_config_key("files.desktop")) == 0);
+        CHECK(flags.count("volume") == 1 && flags.at("volume") == 70);  // untouched
+        CHECK(flags.count("app_Python") == 1 && flags.at("app_Python") == 0);
+
+        std::ifstream in(cfg);
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        CHECK(text.find("cardputerzero.github.io/generated/registry.json") != std::string::npos);  // nested kept
+
+        // The backup is the original, and later writes don't overwrite it.
+        CHECK(set_app_enabled(cfg, "app_Tank", true, &err));
+        const auto original = read_launcher_flags(dir / "config.json.allapps-backup", &err);
+        CHECK(original.count("app_desktop_music_desktop_09c3e446") == 1);
+
+        // Refuses non-app keys and broken files.
+        CHECK(!set_app_enabled(cfg, "volume", false, &err));
+        { std::ofstream bad(cfg); bad << "{not json"; }
+        CHECK(!set_app_enabled(cfg, "app_Tank", false, &err));
+        std::ifstream again(cfg);
+        const std::string still((std::istreambuf_iterator<char>(again)), std::istreambuf_iterator<char>());
+        CHECK(still == "{not json");
+        fs::remove_all(dir);
+    }
 
     std::printf("%s: %zu apps in fixture, %d failure(s)\n", failures ? "FAILED" : "OK", apps.size(), failures);
     return failures ? 1 : 0;

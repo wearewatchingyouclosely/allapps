@@ -23,6 +23,8 @@ public:
 
     void build();
     bool quit_requested() const { return quit_requested_; }
+    // True once a show/hide switch was written: the launcher must restart to pick it up.
+    bool launcher_restart_needed() const { return launcher_restart_needed_; }
 
 private:
     static bool key_listener(uint32_t key, const char* name, bool long_pressed, void* user_data);
@@ -33,6 +35,7 @@ private:
     void select(int index);
     void move(int delta);
     void run_selected();
+    void toggle_selected();
     void show_footer_hint();
     void show_message(const std::string& text, lv_color_t color);
 
@@ -40,6 +43,7 @@ private:
     std::vector<lv_obj_t*> rows_;
     int selected_ = 0;
     bool quit_requested_ = false;
+    bool launcher_restart_needed_ = false;
 
     lv_obj_t* screen_ = nullptr;
     lv_obj_t* count_label_ = nullptr;

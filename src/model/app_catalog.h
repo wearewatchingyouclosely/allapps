@@ -54,4 +54,11 @@ std::string resolve_icon(const std::filesystem::path& app_root, const std::strin
 // All .desktop apps plus the launcher's switchable built-ins, sorted by name.
 std::vector<AppEntry> load_catalog(const CatalogPaths& paths, std::string* warnings);
 
+// Sets one Settings -> Launcher switch in the launcher's config.json. Shown = the key is removed (the
+// launcher's default); hidden = key set to 0. Every other entry is kept as it was. The file is replaced
+// atomically (temp file + rename), and before the first change a copy is kept as config.json.allapps-backup.
+// The running launcher only sees the change after it restarts: it keeps its own copy in memory.
+bool set_app_enabled(const std::filesystem::path& config_json, const std::string& key, bool enabled,
+                     std::string* error);
+
 } // namespace model
