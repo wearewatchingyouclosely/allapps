@@ -191,22 +191,18 @@ void AllAppsScreen::move(int delta) {
 }
 
 void AllAppsScreen::show_footer_hint() {
-    if (apps_.empty()) {
-        lv_label_set_text(footer_, "#31ce31 Hold ESC# exit");
-        return;
-    }
-    const auto& app = apps_[selected_];
-    if (app.builtin && !app.switchable && !app.runnable()) {
-        lv_label_set_text(footer_, "Part of the launcher: open it from home");
-    } else if (app.builtin && !app.switchable) {
-        lv_label_set_text(footer_, "#31ce31 Enter# run   always on home   #31ce31 hold ESC# quit");
-    } else if (app.builtin) {
-        lv_label_set_text(footer_, "Built into the launcher   #31ce31 Space# show/hide on home");
-    } else if (app.terminal) {
-        lv_label_set_text(footer_, "Terminal app: run it from home   #31ce31 Space# show/hide");
-    } else {
-        lv_label_set_text(footer_, "#31ce31 Enter# run  #31ce31 Space# show/hide  #31ce31 F/X# move  #31ce31 hold ESC# quit");
-    }
+    // The same four hints for every app; an action that doesn't apply to the selected app is dimmed
+    // (pressing it then says why).
+    const bool any = !apps_.empty();
+    const bool can_run = any && apps_[selected_].runnable();
+    const bool can_switch = any && apps_[selected_].switchable;
+    auto part = [](bool on, const char* key, const char* word) {
+        return std::string(on ? "#31ce31 " : "#4a4a4a ") + key + "# " + (on ? "" : "#4a4a4a ") + word +
+               (on ? "" : "#");
+    };
+    const std::string text = part(can_run, "Enter", "run") + "  " + part(can_switch, "Space", "show/hide") + "  " +
+                             part(any, "F/X", "move") + "  " + part(true, "hold ESC", "quit");
+    lv_label_set_text(footer_, text.c_str());
     lv_obj_set_style_text_color(footer_, lv_color_hex(kTextGrey), 0);
 }
 
@@ -219,7 +215,9 @@ void AllAppsScreen::run_selected() {
     if (apps_.empty()) return;
     const auto app = apps_[selected_];  // copy: reload() below replaces apps_
     if (!app.runnable()) {
-        show_footer_hint();
+        show_message(app.terminal ? app.name + " runs in a terminal: open it from home"
+                                  : app.name + " is part of the launcher: open it from home",
+                     lv_color_hex(kHiddenOrange));
         return;
     }
 
