@@ -21,8 +21,8 @@ LVGL 9.5, C++17, CMake. The template's demo pages were replaced by one list scre
 - The launcher's own pages (Calculator, Snake, Python, …) can be shown/hidden here but only opened from home;
   **terminal** apps also only run from home (the launcher gives them a terminal page).
 - **Store apps can be run but not hidden**: the stock launcher always shows apps installed from the Store and
-  ignores their switch. A change to let them be hidden has been proposed to
-  [CardputerZero/launcher](https://github.com/CardputerZero/launcher); once a launcher release includes it, an All Apps
+  ignores their switch. A change to let them be hidden has been proposed in
+  [CardputerZero/launcher#289](https://github.com/CardputerZero/launcher/pull/289) (a 👍 there helps); once a launcher release includes it, an All Apps
   update will let you hide them too. The launcher's exact rule is mirrored in `launcher_can_switch()`.
 - **Show/hide applies when you quit.** All Apps writes the change at once, and on quit it restarts the launcher so
   it reloads the file. You land on the home screen.
