@@ -1,7 +1,8 @@
 # All Apps
 
 A CardputerZero launcher tile that lists **every** app the launcher knows about, including the ones switched off
-in Settings → Launcher. It runs any of them, and shows or hides them on the home carousel.
+in Settings → Launcher. It runs any of them, shows or hides them on the home carousel, and deletes the ones you
+installed yourself.
 
 Built from [CardputerZero/Template](https://github.com/CardputerZero/Template) (`czdev new`, commit `477fa6d`):
 LVGL 9.5, C++17, CMake. The template's demo pages were replaced by one list screen.
@@ -13,6 +14,7 @@ LVGL 9.5, C++17, CMake. The template's demo pages were replaced by one list scre
 | Z / C | page up / down |
 | Enter | run the selected app; you come back to the list when it exits |
 | Space | show/hide the selected app on the home carousel |
+| D | delete the selected app (asks first; only apps you installed) |
 | hold ESC | quit (in a launched app: closes it *and* All Apps, back to home) |
 
 - Labels say where an app comes from: **built-in** (ships with the device: M5Stack's apps like Camera or Music,
@@ -25,7 +27,35 @@ LVGL 9.5, C++17, CMake. The template's demo pages were replaced by one list scre
   [CardputerZero/launcher#289](https://github.com/CardputerZero/launcher/pull/289) (a 👍 there helps); once a launcher release includes it, an All Apps
   update will let you hide them too. The launcher's exact rule is mirrored in `launcher_can_switch()`.
 - **Show/hide applies when you quit.** All Apps writes the change at once, and on quit it restarts the launcher so
-  it reloads the file. You land on the home screen.
+  it reloads the file. You land on the home screen. A deletion applies the same way.
+
+## Deleting an app
+**D** deletes the selected app. It only touches apps *you* installed: anything labelled **built-in** or **always
+on** is refused with a line saying why, because M5Stack's own apps only come back from the Store or a reflash, and
+the launcher's own pages (Calculator, Snake, Python, …) aren't separate programs at all.
+
+The dialog says exactly what will happen before anything is removed, then asks for the device password (user `pi`)
+the way the Store does. Two cases:
+- **A `.deb` owns it** (most apps, Store ones included): `apt-get -y remove <package>`. Before asking, All Apps runs
+  `apt-get -s remove` and shows anything else apt would take with it; removing the launcher or All Apps itself is
+  refused outright. The package and version go in the log below, so `sudo apt-get install <package>` brings it back.
+- **Nothing owns it** (hand-copied in, like an app you `scp`'d over): its `.desktop` file, icon and program *move*
+  to `~/.local/share/allapps/trash/<stamp>-<app>/` rather than being deleted. `/usr/share` and the home directory
+  are the same filesystem here, so that's instant, and `sudo mv` puts them back. Any file another package owns is
+  left alone.
+
+Every deletion appends a line to `~/.local/share/allapps/removed.log`: when, what, and how to get it back:
+```
+20261130-025139	DoomZero	package	doom-zero-dev0=0.0.2~dev0	reinstall: sudo apt-get install doom-zero-dev0
+```
+*Verified on the device 2026-11-29* (password typed on the device keyboard, `doom-zero-dev0` removed: package,
+`.desktop` file and the launcher's leftover switch key all gone).
+
+**Root.** The password is typed on the device, handed to `sudo -S` on stdin and nothing else: it is never stored,
+logged, or passed as an argument where `ps` would show it. `sudo` caches it for a few minutes, so a second deletion
+usually doesn't ask again, and All Apps calls `sudo -k` when it's done. Nothing is installed to make this work — no
+sudoers rule, no helper. In the PC simulator `sudo` is a stub: the dialogs work, nothing is removed and no log
+entry is written.
 
 ## How it works
 - **Catalog** (`src/model/app_catalog.*`, no LVGL): reads `/usr/share/APPLaunch/applications/*.desktop` the way
@@ -40,6 +70,10 @@ LVGL 9.5, C++17, CMake. The template's demo pages were replaced by one list scre
   memory whenever it saves. While All Apps runs, the launcher is blocked waiting for it, so our write is safe. On
   quit, `systemctl --user --no-block restart APPLaunch.service` makes it reload. SIGTERM (the launcher's hold-ESC
   watchdog) also goes through that quit path.
+- **Deleting** (`src/model/app_removal.*`, no LVGL): works out whether a package owns the app's files
+  (`dpkg-query -S`) or nobody does, and refuses launcher pages, M5Stack's own apps, `applaunch` and `allapps`.
+  `src/platform/privileged.*` runs the commands: `capture()` for the read-only queries, `sudo -S` with the password
+  on stdin for the two that change anything. The dialogs are `src/view/modal.*`.
 - **Running an app** (`src/platform/app_runner.*`): like the launcher's `ExecBlocking`: LVGL timers off,
   `fork` + `/bin/sh -c <Exec>`, wait, then drop any keys queued meanwhile, redraw, and reload the list. The child
   stays in our process group so the launcher's hold-ESC kill reaches it too.
@@ -53,6 +87,7 @@ gives a new enough CMake.
 ```bash
 cmake --preset linux-x86-64 && cmake --build --preset linux-x86-64-rel
 ./build/linux-x86-64/Release/allapps_tests                     # unit tests (fixture = a real device's files)
+./build/linux-x86-64/Release/allapps_removal_tests             # unit tests for the delete logic
 ALLAPPS_APPLAUNCH_ROOT=$PWD/tests/fixture/APPLaunch ALLAPPS_CONFIG_JSON=/tmp/cfg.json \
   ./build/linux-x86-64/Release/allapps                         # simulator (copy tests/fixture/config.json to /tmp/cfg.json first)
 cmake --workflow --preset cp0-cross-package                    # → dist/allapps_<ver>_rev1_arm64.deb
@@ -71,6 +106,13 @@ The icon is drawn by `tools/make_icon.py`.
 - `systemctl --user restart` run from inside the APPLaunch unit exits 143: systemd stops it along with the unit.
   That's the restart working, not failing.
 - Fonts are LVGL's built-in Montserrat, so app names in CJK characters would show as boxes.
+- Typing a password needed the whole keyboard, and the template only mapped nine keys. The surprise is the symbol
+  layer: this keyboard doesn't send shift+key for `!@#$…`, it sends a *different keycode* per symbol, and which
+  symbol each one means is the device's own `/usr/share/keymaps/tca8418_keypad_m5stack_keymap.map` (so
+  `KEY_SEMICOLON` is `#`, not `;`). That table is now in `linux_input.cpp`; shift only changes letters.
+- `apt-get remove` runs with the UI frozen (no `lv_timer_handler` while we wait), so the "Removing …" line has to be
+  drawn with `lv_refr_now()` before the call, not after.
+- `lv_label_set_recolor()` has to come before the text, or the `#31ce31 …#` markup is shown literally.
 
 ## Licence
 MIT (template © M5Stack). Bundles [nlohmann/json](https://github.com/nlohmann/json) 3.11.3 (MIT) in `third_party/`.

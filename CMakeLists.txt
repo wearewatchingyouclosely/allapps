@@ -6,7 +6,7 @@
 
 cmake_minimum_required(VERSION 3.31)
 
-project(allapps VERSION 1.0.0 LANGUAGES C CXX)
+project(allapps VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -571,6 +571,10 @@ if(USE_DESKTOP)
     target_compile_definitions(${PROJECT_NAME}_tests PRIVATE
         TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixture")
     add_test(NAME app_catalog COMMAND ${PROJECT_NAME}_tests)
+
+    add_executable(${PROJECT_NAME}_removal_tests tests/test_app_removal.cpp)
+    target_link_libraries(${PROJECT_NAME}_removal_tests PRIVATE ${PROJECT_NAME}_model)
+    add_test(NAME app_removal COMMAND ${PROJECT_NAME}_removal_tests)
 endif()
 
 # Package deb

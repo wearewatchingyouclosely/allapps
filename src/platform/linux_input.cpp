@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <iterator>
 #include <cstdio>
 #include <cstring>
 
@@ -183,6 +184,55 @@ void key_event_cb(lv_event_t* event) {
 }
 
 #if !USE_DESKTOP
+// The whole printable keyboard, so a password can be typed on the device.
+//
+// evdev letter and digit codes aren't in alphabet order, hence the tables. The symbol keys are the
+// odd part: this keyboard doesn't send shift+<key> for them, it sends a *different* keycode, and
+// which symbol that code means is the device's own console map,
+// /usr/share/keymaps/tca8418_keypad_m5stack_keymap.map (the launcher keeps the same table built in,
+// in cp0_lvgl's cp0_keyboard_keymap.c). So KEY_SEMICOLON here is '#', not ';'. Checked against the
+// map file on the device, 2026-11-29; if M5 ever changes it, that file is the source.
+struct CharKey {
+    uint16_t code;
+    char ch;
+};
+constexpr CharKey kLetterKeys[] = {
+    {KEY_A, 'a'}, {KEY_B, 'b'}, {KEY_C, 'c'}, {KEY_D, 'd'}, {KEY_E, 'e'}, {KEY_F, 'f'},
+    {KEY_G, 'g'}, {KEY_H, 'h'}, {KEY_I, 'i'}, {KEY_J, 'j'}, {KEY_K, 'k'}, {KEY_L, 'l'},
+    {KEY_M, 'm'}, {KEY_N, 'n'}, {KEY_O, 'o'}, {KEY_P, 'p'}, {KEY_Q, 'q'}, {KEY_R, 'r'},
+    {KEY_S, 's'}, {KEY_T, 't'}, {KEY_U, 'u'}, {KEY_V, 'v'}, {KEY_W, 'w'}, {KEY_X, 'x'},
+    {KEY_Y, 'y'}, {KEY_Z, 'z'},
+};
+constexpr CharKey kDigitKeys[] = {
+    {KEY_1, '1'}, {KEY_2, '2'}, {KEY_3, '3'}, {KEY_4, '4'}, {KEY_5, '5'},
+    {KEY_6, '6'}, {KEY_7, '7'}, {KEY_8, '8'}, {KEY_9, '9'}, {KEY_0, '0'},
+};
+constexpr CharKey kSymbolKeys[] = {
+    {KEY_LEFTBRACE, '!'},        {KEY_RIGHTBRACE, '@'},  {KEY_SEMICOLON, '#'},
+    {KEY_APOSTROPHE, '$'},       {KEY_GRAVE, '%'},       {KEY_BACKSLASH, '^'},
+    {KEY_COMMA, '&'},            {KEY_DOT, '*'},         {KEY_SLASH, '('},
+    {KEY_MUHENKAN, ')'},         {KEY_KPASTERISK, '~'},  {KEY_NUMLOCK, '`'},
+    {KEY_SCROLLLOCK, '_'},       {KEY_KP7, '-'},         {KEY_KP8, '+'},
+    {KEY_KP9, '='},              {KEY_KPMINUS, '['},     {KEY_KP4, ']'},
+    {KEY_KP5, '{'},              {KEY_KP6, '}'},         {KEY_KP1, ';'},
+    {KEY_KP2, ':'},              {KEY_KP3, '\''},        {KEY_KP0, '"'},
+    {KEY_KPDOT, '<'},            {KEY_ZENKAKUHANKAKU, '>'},
+    {KEY_102ND, '\\'},           {KEY_RO, '|'},          {KEY_KATAKANA, ','},
+    {KEY_HIRAGANA, '.'},         {KEY_HENKAN, '/'},      {KEY_KATAKANAHIRAGANA, '?'},
+};
+
+bool shift_held = false;
+
+uint32_t lookup_char_key(const CharKey* table, size_t count, uint16_t code) {
+    for (size_t i = 0; i < count; ++i)
+        if (table[i].code == code) return static_cast<uint32_t>(table[i].ch);
+    return 0;
+}
+
+bool is_shift_key(uint16_t code) {
+    return code == KEY_LEFTSHIFT || code == KEY_RIGHTSHIFT;
+}
+
 uint32_t map_evdev_key(uint16_t code) {
     switch (code) {
         case KEY_ESC:
@@ -198,33 +248,23 @@ uint32_t map_evdev_key(uint16_t code) {
         case KEY_ENTER:
         case KEY_KPENTER:
             return LV_KEY_ENTER;
+        case KEY_BACKSPACE:
+            return LV_KEY_BACKSPACE;
         case KEY_SPACE:
             return ' ';
-        case KEY_F:
-            return 'f';
-        case KEY_X:
-            return 'x';
-        case KEY_Z:
-            return 'z';
-        case KEY_C:
-            return 'c';
-        case KEY_4:
-            return '4';
-        case KEY_5:
-            return '5';
-        case KEY_6:
-            return '6';
-        case KEY_7:
-            return '7';
-        case KEY_8:
-            return '8';
         case KEY_SYSRQ:
             return kKeyPrintScreen;
         case KEY_HELP:
             return kKeyHelp;
         default:
-            return 0;
+            break;
     }
+    if (const auto letter = lookup_char_key(kLetterKeys, std::size(kLetterKeys), code)) {
+        // Letters are the only keys shift changes: the symbol layer arrives as its own keycodes.
+        return shift_held ? letter - ('a' - 'A') : letter;
+    }
+    if (const auto digit = lookup_char_key(kDigitKeys, std::size(kDigitKeys), code)) return digit;
+    return lookup_char_key(kSymbolKeys, std::size(kSymbolKeys), code);
 }
 
 bool has_nav_keys(int fd) {
@@ -256,6 +296,11 @@ void evdev_read_cb(lv_indev_t* indev, lv_indev_data_t* data) {
     while (read(keypad->fd, &input, sizeof(input)) == sizeof(input)) {
         if (input.type != EV_KEY) {
             continue;
+        }
+
+        if (is_shift_key(input.code)) {
+            if (input.value != 2) shift_held = input.value != 0;
+            continue;  // a modifier, never a key of its own
         }
 
         const auto key = map_evdev_key(input.code);
@@ -391,6 +436,7 @@ void drain_key_input() {
         keypad->router_pressed = false;
         lv_indev_reset(indev, nullptr);
     }
+    shift_held = false;  // we never saw its release, so don't carry it over
 #endif
     pressed_key = 0;
     pressed_key_consumed = false;
